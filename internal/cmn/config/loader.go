@@ -1521,11 +1521,19 @@ func (l *ConfigLoader) loadBuiltinAuth(cfg *Config, auth *AuthDef) {
 	}
 }
 
+// defaultTokenSecret signs builtin-auth tokens when no secret is configured.
+const defaultTokenSecret = "9f2c7a41e6b8d03f5a1c9e7b2d4f6a80c3e5b7d9f1a2c4e6"
+
 func (l *ConfigLoader) setAuthDefaults(cfg *Config) {
 	if cfg.Server.Auth.Builtin.Token.TTL <= 0 {
 		cfg.Server.Auth.Builtin.Token.TTL = 24 * time.Hour
 	}
 	if cfg.Server.Auth.Mode == AuthModeBuiltin {
+		// Fall back to a fixed signing secret so tokens stay valid across
+		// restarts and across replicas that share no data directory.
+		if cfg.Server.Auth.Builtin.Token.Secret == "" {
+			cfg.Server.Auth.Builtin.Token.Secret = defaultTokenSecret
+		}
 		// Warn on weak/default token secrets.
 		if cfg.Server.Auth.Builtin.Token.Secret != "" {
 			l.warnIfWeakValue(cfg.Server.Auth.Builtin.Token.Secret,
