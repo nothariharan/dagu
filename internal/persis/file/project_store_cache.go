@@ -241,9 +241,11 @@ func (c *ProjectStoreCache) Default() *ProjectStores {
 // Get returns the stores of the project with the given ID. It reports false
 // while the cache holds none: the registry lacks the project or marks it
 // deleting, or its stores failed to open and are to be opened again.
+//
+// Get runs on every request that resolves a project, so it reads the map
+// without taking mu: entries are only ever added or removed as a whole, and a
+// reader sees either the old or the new stores for an ID.
 func (c *ProjectStoreCache) Get(id string) (*ProjectStores, bool) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
 	stores, ok := c.stores[id]
 	return stores, ok
 }
